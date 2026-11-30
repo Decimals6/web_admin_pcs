@@ -364,6 +364,7 @@ Route::prefix('petty_cash')->name('petty_cash.')->group(function () {
     Route::post('kas', [KasController::class, 'store'])->name('kas.store');
     Route::get('kas/{id}/edit', [KasController::class, 'edit'])->name('kas.edit');
     Route::put('kas/{id}', [KasController::class, 'update'])->name('kas.update');
+    Route::delete('kas/{id}', [KasController::class, 'destroy'])->name('kas.destroy');
     // Route::get('/', [KasController::class, 'index'])->name('index');
 
     // Route::post('/store', [KasController::class, 'store'])->name('store');

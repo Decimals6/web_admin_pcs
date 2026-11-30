@@ -9,6 +9,24 @@
             </a>
         </div>
 
+        @if(session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ session('success') }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ session('error') }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
         <table class="table table-bordered">
             <thead class="thead-dark">
                 <tr>
@@ -40,6 +58,20 @@
                             <a href="{{ route('petty_cash.kas.edit', $row->id) }}" class="btn btn-warning btn-sm">
                                 Edit
                             </a>
+                            @if(is_null($row->voucher_id))
+                                <form action="{{ route('petty_cash.kas.destroy', $row->id) }}" method="POST" class="d-inline"
+                                    onsubmit="return confirm('Yakin ingin menghapus transaksi {{ $row->no_transaksi }}? Saldo setelahnya akan dihitung ulang.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        Hapus
+                                    </button>
+                                </form>
+                            @else
+                                <button type="button" class="btn btn-secondary btn-sm" disabled title="Sudah terikat Voucher">
+                                    Hapus
+                                </button>
+                            @endif
                         </td>
                     </tr>
                 @endforeach

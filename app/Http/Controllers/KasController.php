@@ -102,6 +102,36 @@ class KasController extends Controller
         }
     }
 
+    public function destroy($id)
+    {
+        DB::beginTransaction();
+        try {
+            $kas = Kas::findOrFail($id);
+
+            if (!is_null($kas->voucher_id)) {
+                DB::rollBack();
+                return redirect()->route('petty_cash.kas.index')
+                    ->with('error', 'Transaksi tidak dapat dihapus karena sudah terikat dengan Voucher.');
+            }
+
+            $deletedId = $kas->id;
+            $jenisKas = $kas->jenis;
+
+            $kas->delete();
+
+            // Hitung ulang saldo berantai mulai dari baris terakhir sebelum ID yang dihapus
+            $this->recalculateKasFrom($deletedId, $jenisKas);
+
+            DB::commit();
+            return redirect()->route('petty_cash.kas.index')
+                ->with('success', 'Transaksi berhasil dihapus dan saldo telah dihitung ulang.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->route('petty_cash.kas.index')
+                ->with('error', 'Gagal menghapus transaksi: ' . $e->getMessage());
+        }
+    }
+
     // FUNGSI SAKTI PENYELAMAT SALDO BERANTAI
     private function recalculateKasFrom($idTransaksiSekarang, $jenisKas)
     {
