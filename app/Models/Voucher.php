@@ -10,7 +10,8 @@ class Voucher extends Model
         'no',
         'tgl_mulai',
         'tgl_akhir',
-        'total'
+        'total',
+        'created_at'
     ];
 
     /**

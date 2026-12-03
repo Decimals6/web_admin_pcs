@@ -374,6 +374,8 @@ Route::prefix('petty_cash')->name('petty_cash.')->group(function () {
         ->name('voucher.detail');
     Route::get('voucher/create', [KasController::class, 'createVoucher'])->name('voucher.create');
     Route::post('voucher', [KasController::class, 'storeVoucher'])->name('voucher.store');
+    Route::get('voucher/{id}/edit', [KasController::class, 'editVoucher'])->name('voucher.edit');
+    Route::put('voucher/{id}', [KasController::class, 'updateVoucher'])->name('voucher.update');
     Route::delete('voucher/{id}', [KasController::class, 'deleteVoucher'])->name('voucher.destroy');
     Route::get('voucher/{id}/print', [KasController::class, 'printVoucher'])
         ->name('voucher.print');

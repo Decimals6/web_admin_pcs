@@ -41,6 +41,10 @@
                                         Detail
                                     </button>
 
+                                    <a href="{{ route('petty_cash.voucher.edit', $row->id) }}" class="btn btn-sm btn-warning text-dark">
+                                        Edit
+                                    </a>
+
                                     <form action="{{ route('petty_cash.voucher.destroy', $row->id) }}" method="POST"
                                         onsubmit="return confirm('Apakah Anda yakin ingin menghapus voucher ini? Transaksi kas di dalamnya akan dilepas kembali.')">
                                         @csrf

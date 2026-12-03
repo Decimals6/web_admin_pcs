@@ -18,13 +18,23 @@ class KasController extends Controller
 
     public function getByDate(Request $request)
     {
-        $data = Kas::whereBetween('tanggal', [
+        $query = Kas::whereBetween('tanggal', [
             $request->tgl_mulai,
             $request->tgl_akhir
         ])
-            ->whereNull('voucher_id')
-            ->where('debit', 0) // hanya kredit
-            ->get();
+            ->where('debit', 0); // hanya kredit
+
+        if ($request->filled('voucher_id')) {
+            $voucherId = $request->voucher_id;
+            $query->where(function ($q) use ($voucherId) {
+                $q->whereNull('voucher_id')
+                  ->orWhere('voucher_id', $voucherId);
+            });
+        } else {
+            $query->whereNull('voucher_id');
+        }
+
+        $data = $query->orderBy('tanggal', 'asc')->get();
 
         return response()->json($data);
     }
@@ -214,6 +224,86 @@ class KasController extends Controller
         }
     }
 
+    public function editVoucher($id)
+    {
+        $voucher = Voucher::with('kas')->findOrFail($id);
+
+        $kasList = Kas::whereBetween('tanggal', [
+            $voucher->tgl_mulai,
+            $voucher->tgl_akhir
+        ])
+            ->where('debit', 0)
+            ->where(function ($q) use ($voucher) {
+                $q->whereNull('voucher_id')
+                  ->orWhere('voucher_id', $voucher->id);
+            })
+            ->orderBy('tanggal', 'asc')
+            ->get();
+
+        // Pastikan kas yang sudah terikat ke voucher tetap muncul meskipun tanggalnya di luar rentang tgl_mulai - tgl_akhir
+        $selectedKasIds = $voucher->kas->pluck('id')->toArray();
+        $missingSelectedKas = $voucher->kas->whereNotIn('id', $kasList->pluck('id'));
+        if ($missingSelectedKas->isNotEmpty()) {
+            $kasList = $missingSelectedKas->merge($kasList)->sortBy('tanggal')->values();
+        }
+
+        return view('petty_cash.voucher.edit', compact('voucher', 'kasList', 'selectedKasIds'));
+    }
+
+    public function updateVoucher(Request $request, $id)
+    {
+        $request->validate([
+            'no' => 'required|unique:vouchers,no,' . $id,
+            'created_at' => 'required|date',
+            'tgl_mulai' => 'required|date',
+            'tgl_akhir' => 'required|date|after_or_equal:tgl_mulai',
+            'kas_ids' => 'required|array|min:1'
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            $voucher = Voucher::findOrFail($id);
+
+            // 1. Lepas gembok semua kas lama milik voucher ini
+            Kas::where('voucher_id', $voucher->id)->update([
+                'voucher_id' => null
+            ]);
+
+            // 2. Ambil kas valid yang dipilih (hanya yang bebas/belum terikat voucher lain)
+            $validKas = Kas::whereIn('id', $request->kas_ids)
+                ->whereNull('voucher_id')
+                ->get();
+
+            $total = $validKas->sum('kredit');
+
+            // 3. Kunci ulang kas yang dipilih ke voucher ini
+            Kas::whereIn('id', $validKas->pluck('id'))->update([
+                'voucher_id' => $voucher->id
+            ]);
+
+            // 4. Pertahankan jam asli created_at agar rapi, hanya ubah tanggal dokumentasinya
+            $existingTime = $voucher->created_at ? \Carbon\Carbon::parse($voucher->created_at)->format('H:i:s') : '00:00:00';
+            $newCreatedAt = \Carbon\Carbon::parse($request->created_at . ' ' . $existingTime);
+
+            $voucher->no = $request->no;
+            $voucher->tgl_mulai = $request->tgl_mulai;
+            $voucher->tgl_akhir = $request->tgl_akhir;
+            $voucher->total = $total;
+            $voucher->created_at = $newCreatedAt;
+            $voucher->save();
+
+            DB::commit();
+
+            return redirect()->route('petty_cash.voucher.index')
+                ->with('success', 'Voucher berhasil diperbarui');
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return redirect()->back()->with('error', 'Gagal memperbarui voucher: ' . $e->getMessage())->withInput();
+        }
+    }
+
     public function deleteVoucher($id)
     {
         DB::beginTransaction();
@@ -222,7 +312,7 @@ class KasController extends Controller
             $voucher = Voucher::findOrFail($id);
 
             // 1. LEPAS GEMBOK: Balikin voucher_id di tabel kas menjadi null
-            \App\Models\Kas::where('voucher_id', $voucher->id)->update([
+            Kas::where('voucher_id', $voucher->id)->update([
                 'voucher_id' => null
             ]);
 
