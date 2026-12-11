@@ -32,6 +32,7 @@
                     <th style="width:70px;">No</th>
                     <th>Nama User</th>
                     <th>Email</th>
+                    <th>Status Training</th>
                     <th style="width:170px;">Aksi</th>
                 </tr>
             </thead>
@@ -45,6 +46,13 @@
 
                     <td>{{ $user->name }}</td>
                     <td>{{ $user->email }}</td>
+                    <td>
+                        @if($user->is_training)
+                            <span class="badge badge-warning">Training</span>
+                        @else
+                            <span class="badge badge-secondary">Karyawan Biasa</span>
+                        @endif
+                    </td>
 
                     <td>
                         <div class="d-flex gap-1">
@@ -68,7 +76,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="4" class="text-center">
+                    <td colspan="5" class="text-center">
                         Belum ada data user
                     </td>
                 </tr>

@@ -29,7 +29,13 @@ class AbsensiController extends Controller
 
         if ($request->has(['start_date', 'end_date'])) {
             $period = CarbonPeriod::create($request->start_date, $request->end_date);
-            $users = $allUsers;
+            $userQuery = User::where('is_active', true)->orderBy('name');
+
+            if ($request->filled('filter_training') && in_array($request->filter_training, ['0', '1'], true)) {
+                $userQuery->where('is_training', (bool) $request->filter_training);
+            }
+
+            $users = $userQuery->get();
         }
 
         return view('absensi.absen-karyawan.index', compact(
@@ -94,8 +100,11 @@ class AbsensiController extends Controller
             ]);
 
             // Variabel penampung total keseluruhan untuk Kas
-            $grandTotalPremi = 0;
+            $grandTotalPremiBiasa = 0;
+            $grandTotalGajiTraining = 0;
             $grandTotalSewa = 0;
+
+            $usersById = User::whereIn('id', array_keys($request->kehadiran))->get()->keyBy('id');
 
             foreach ($request->kehadiran as $userId => $dates) {
                 // 2. Simpan Detail Hari Absensi
@@ -133,28 +142,42 @@ class AbsensiController extends Controller
                     'status' => 'pending',
                 ]);
 
-                // Tambahkan ke Grand Total untuk pencatatan Kas nanti
-                $grandTotalPremi += $subtotalPremi;
+                // Pisahkan Grand Total Premi Biasa vs Gaji Training untuk pencatatan Kas
+                $user = $usersById->get($userId);
+                if ($user && $user->is_training) {
+                    $grandTotalGajiTraining += $subtotalPremi;
+                } else {
+                    $grandTotalPremiBiasa += $subtotalPremi;
+                }
                 $grandTotalSewa += $subtotalSewa;
             }
-            $firstUser = $absensi->premiHadirs()->with('user')->first();
-
-            $isTraining = $firstUser && $firstUser->user->role == 'training';
-
-            $jenisPembayaran = $isTraining ? 'GAJI' : 'Premi Hadir';
 
             // --- PENCATATAN KAS ---
 
-            // A. Catat Kas untuk Total Premi Hadir
-            if ($grandTotalPremi > 0) {
+            // A1. Catat Kas untuk Total Premi Hadir (Karyawan Biasa)
+            if ($grandTotalPremiBiasa > 0) {
                 $saldo1 = Kas::latest('id')->value('saldo') ?? 0;
                 Kas::create([
-                    'tanggal' => now(), // atau pakai $request->end_date
+                    'tanggal' => now(),
                     'no_transaksi' => 'KAS-PRM-' . $absensi->id . '-' . time(),
-                    'keterangan' => "Pembayaran Total {$jenisPembayaran} Periode {$request->start_date} - {$request->end_date}",
+                    'keterangan' => "Pembayaran Total Premi Hadir Periode {$request->start_date} - {$request->end_date}",
                     'debit' => 0,
-                    'kredit' => $grandTotalPremi,
-                    'saldo' => $saldo1 - $grandTotalPremi,
+                    'kredit' => $grandTotalPremiBiasa,
+                    'saldo' => $saldo1 - $grandTotalPremiBiasa,
+                    'jenis' => 'petty_cash',
+                ]);
+            }
+
+            // A2. Catat Kas untuk Total Gaji (Karyawan Training)
+            if ($grandTotalGajiTraining > 0) {
+                $saldoGaji = Kas::latest('id')->value('saldo') ?? 0;
+                Kas::create([
+                    'tanggal' => now(),
+                    'no_transaksi' => 'KAS-GAJI-' . $absensi->id . '-' . time(),
+                    'keterangan' => "Pembayaran Total GAJI (Training) Periode {$request->start_date} - {$request->end_date}",
+                    'debit' => 0,
+                    'kredit' => $grandTotalGajiTraining,
+                    'saldo' => $saldoGaji - $grandTotalGajiTraining,
                     'jenis' => 'petty_cash',
                 ]);
             }
@@ -227,18 +250,27 @@ class AbsensiController extends Controller
         ))->render();
     }
 
-    public function printPremi($id)
+    public function printPremi(Request $request, $id)
     {
+        $jenis = $request->query('jenis'); // null | 'premi' | 'gaji'
+
         $absensi = Absensi::with([
-            'premiHadirs' => function ($q) {
+            'premiHadirs' => function ($q) use ($jenis) {
                 $q->where('nominal_premi_harian', '>', 0)
                     ->with(['user.sewaKendaraan']);
+
+                if ($jenis === 'premi') {
+                    $q->whereHas('user', fn($u) => $u->where('is_training', false));
+                } elseif ($jenis === 'gaji') {
+                    $q->whereHas('user', fn($u) => $u->where('is_training', true));
+                }
             }
         ])->findOrFail($id);
 
-        $pdf = Pdf::loadView('absensi.premi-hadir.printPremi', compact('absensi'));
+        $pdf = Pdf::loadView('absensi.premi-hadir.printPremi', compact('absensi', 'jenis'));
 
-        $filename = 'premi-' .
+        $prefix = $jenis === 'gaji' ? 'gaji-' : 'premi-';
+        $filename = $prefix .
             str_replace(['/', '\\'], '-', $absensi->tanggal_mulai) .
             '-sd-' .
             str_replace(['/', '\\'], '-', $absensi->tanggal_akhir) .

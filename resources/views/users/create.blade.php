@@ -19,6 +19,14 @@
     </select>
 </div>
 
+    <div class="form-group">
+        <label>Status Training</label>
+        <select name="is_training" class="form-control">
+            <option value="0" {{ old('is_training', '0') == '0' ? 'selected' : '' }}>Bukan Training (Premi Hadir)</option>
+            <option value="1" {{ old('is_training') == '1' ? 'selected' : '' }}>Training (Gaji Harian)</option>
+        </select>
+    </div>
+
 
     <div class="form-group">
         <label>Email</label>

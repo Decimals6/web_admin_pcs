@@ -34,14 +34,16 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required',
             'email' => 'required|email|unique:users',
-            'password' => 'required|min:6'
+            'password' => 'required|min:6',
+            'is_training' => 'nullable|boolean',
         ]);
 
         User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role
+            'role' => $request->role,
+            'is_training' => $request->boolean('is_training'),
         ]);
 
 
@@ -59,11 +61,12 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required',
             'email' => 'required|email|unique:users,email,' . $user->id,
-            'is_active' => 'required|boolean', // <-- Tambahkan validasi ini
+            'is_active' => 'required|boolean',
+            'is_training' => 'required|boolean',
         ]);
 
-        // Masukkan is_active ke array yang diambil
-        $data = $request->only('name', 'email', 'role', 'is_active');
+        // Masukkan is_active dan is_training ke array yang diambil
+        $data = $request->only('name', 'email', 'role', 'is_active', 'is_training');
 
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);

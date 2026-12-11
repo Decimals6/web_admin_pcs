@@ -31,6 +31,14 @@
         </select>
     </div>
 
+    <div class="form-group">
+        <label>Status Training</label>
+        <select name="is_training" class="form-control">
+            <option value="0" {{ !old('is_training', $user->is_training) ? 'selected' : '' }}>Bukan Training (Premi Hadir)</option>
+            <option value="1" {{ old('is_training', $user->is_training) ? 'selected' : '' }}>Training (Gaji Harian)</option>
+        </select>
+    </div>
+
     <button class="btn btn-primary">Update</button>
 </form>
 @endsection

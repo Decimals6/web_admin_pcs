@@ -10,15 +10,28 @@
             <div class="card-body">
                 <form method="GET" action="{{ route('absensi.absen-karyawan.index') }}">
                     <div class="row">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <input type="date" name="start_date" class="form-control" value="{{ request('start_date') }}"
                                 required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <input type="date" name="end_date" class="form-control" value="{{ request('end_date') }}"
                                 required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
+                            <select name="filter_training" class="form-control">
+                                <option value="" {{ request('filter_training') === null || request('filter_training') === '' ? 'selected' : '' }}>
+                                    Semua Karyawan
+                                </option>
+                                <option value="0" {{ request('filter_training') === '0' ? 'selected' : '' }}>
+                                    Karyawan Biasa (Premi)
+                                </option>
+                                <option value="1" {{ request('filter_training') === '1' ? 'selected' : '' }}>
+                                    Karyawan Training (Gaji)
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
                             <button type="submit" class="btn btn-primary">Buka Form Checkbox</button>
                         </div>
                     </div>
@@ -47,7 +60,12 @@
                             <tbody>
                                 @foreach($users as $user)
                                     <tr>
-                                        <td>{{ $user->name }}</td>
+                                        <td>
+                                            {{ $user->name }}
+                                            @if($user->is_training)
+                                                <span class="badge badge-warning ml-1">Training</span>
+                                            @endif
+                                        </td>
                                         @foreach($period as $date)
                                             <td class="text-center">
                                                 <input type="checkbox" name="kehadiran[{{ $user->id }}][]"

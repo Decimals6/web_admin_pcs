@@ -36,88 +36,106 @@
 
 <body>
     @php
-        $firstPremi = $absensi->premiHadirs->first();
-        $isTraining = $firstPremi && $firstPremi->user->role == 'training';
+        $premiBiasa = $absensi->premiHadirs->filter(fn($p) => !$p->user?->is_training)->values();
+        $premiTraining = $absensi->premiHadirs->filter(fn($p) => (bool) $p->user?->is_training)->values();
 
-        $judul = $isTraining ? 'GAJI' : 'Premi Hadir';
-        $labelHarian = $isTraining ? 'Gaji/Hari' : 'Premi/Hari';
+        $sections = [];
+        if ($premiBiasa->isNotEmpty()) {
+            $sections[] = [
+                'judul' => 'Premi Hadir',
+                'labelHarian' => 'Premi/Hari',
+                'items' => $premiBiasa,
+            ];
+        }
+        if ($premiTraining->isNotEmpty()) {
+            $sections[] = [
+                'judul' => 'GAJI',
+                'labelHarian' => 'Gaji/Hari',
+                'items' => $premiTraining,
+            ];
+        }
     @endphp
-    <table class="no-border">
-        <tr>
 
-            <td width="60%">
-                <b>{{ config('company.nama') }}</b><br><br>
-                {{ $judul }}<br>
-                Periode : {{$absensi->tanggal_mulai}} s/d {{$absensi->tanggal_akhir}}<br>
-            </td>
-        </tr>
-    </table>
-    <br>
-    <br>
-    @php
-        $no = 1;
-    @endphp
-    <table>
-        <thead>
+    @forelse($sections as $sectionIndex => $section)
+        @if($sectionIndex > 0)
+            <div style="page-break-before: always;"></div>
+        @endif
+
+        <table class="no-border">
             <tr>
-                <th width="5%">No</th>
-                <th>Nama Karyawan</th>
-                <th width="10%">{{ $labelHarian }}</th>
-                <th width="5%">Hari</th>
-                <th width="10%">Jumlah</th>
-                <th width="15%">Tanda Tangan</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @foreach($absensi->premiHadirs as $i => $premi)
-                <tr>
-                    <td>{{ $i + 1 }}</td>
-                    <td>{{ $premi->user->name }}</td>
-                    <td class="text-end">{{ number_format($premi->nominal_premi_harian) }}</td>
-                    <td class="text-center">{{ $premi->total_hadir }}</td>
-                    <td class="text-end">{{ number_format($premi->subtotal_premi) }}</td>
-                    <td></td>
-                </tr>
-            @endforeach
-
-            <tr>
-                <td colspan="4" class="text-end"><b>TOTAL</b></td>
-                <td colspan="2" class="text-end">
-                    <b>Rp {{ number_format($absensi->premiHadirs->sum('subtotal_premi')) }}</b>
+                <td width="60%">
+                    <b>{{ config('company.nama') }}</b><br><br>
+                    {{ $section['judul'] }}<br>
+                    Periode : {{ $absensi->tanggal_mulai }} s/d {{ $absensi->tanggal_akhir }}<br>
                 </td>
             </tr>
-        </tbody>
-    </table>
+        </table>
+        <br>
+        <br>
+        <table>
+            <thead>
+                <tr>
+                    <th width="5%">No</th>
+                    <th>Nama Karyawan</th>
+                    <th width="10%">{{ $section['labelHarian'] }}</th>
+                    <th width="5%">Hari</th>
+                    <th width="10%">Jumlah</th>
+                    <th width="15%">Tanda Tangan</th>
+                </tr>
+            </thead>
 
-    <br>
+            <tbody>
+                @foreach($section['items'] as $i => $premi)
+                    <tr>
+                        <td>{{ $i + 1 }}</td>
+                        <td>{{ $premi->user->name }}</td>
+                        <td class="text-end">{{ number_format($premi->nominal_premi_harian) }}</td>
+                        <td class="text-center">{{ $premi->total_hadir }}</td>
+                        <td class="text-end">{{ number_format($premi->subtotal_premi) }}</td>
+                        <td></td>
+                    </tr>
+                @endforeach
 
-    <table class="no-border" width="100%" style="margin-top:20px;">
-        <tr>
-            <td width="50%" style="text-align:left;">
-                DIBUAT OLEH,
-            </td>
+                <tr>
+                    <td colspan="4" class="text-end"><b>TOTAL</b></td>
+                    <td colspan="2" class="text-end">
+                        <b>Rp {{ number_format($section['items']->sum('subtotal_premi')) }}</b>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
 
-            <td width="50%" style="text-align:right;">
-                MENGETAHUI,
-            </td>
-        </tr>
+        <br>
 
-        <tr>
-            <td style="height:80px;"></td>
-            <td></td>
-        </tr>
+        <table class="no-border" width="100%" style="margin-top:20px;">
+            <tr>
+                <td width="50%" style="text-align:left;">
+                    DIBUAT OLEH,
+                </td>
 
-        <tr>
-            <td style="text-align:left;">
-                <b>YULIATI</b>
-            </td>
+                <td width="50%" style="text-align:right;">
+                    MENGETAHUI,
+                </td>
+            </tr>
 
-            <td style="text-align:right;">
-                <b>TRI TJAHYONO</b>
-            </td>
-        </tr>
-    </table>
+            <tr>
+                <td style="height:80px;"></td>
+                <td></td>
+            </tr>
+
+            <tr>
+                <td style="text-align:left;">
+                    <b>YULIATI</b>
+                </td>
+
+                <td style="text-align:right;">
+                    <b>TRI TJAHYONO</b>
+                </td>
+            </tr>
+        </table>
+    @empty
+        <p>Tidak ada data premi atau gaji untuk dicetak.</p>
+    @endforelse
 
 </body>
 

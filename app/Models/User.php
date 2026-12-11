@@ -18,7 +18,8 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
-        'is_active'
+        'is_active',
+        'is_training',
     ];
 
     /**
@@ -39,6 +40,11 @@ class User extends Authenticatable
     {
         // Karena role sudah varchar, kita cek apakah ada kata 'sales' di dalamnya
         return str_contains(strtolower($this->role), 'sales');
+    }
+
+    public function isTraining(): bool
+    {
+        return (bool) $this->is_training;
     }
 
     /**
@@ -82,6 +88,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_training' => 'boolean',
         ];
     }
 }
