@@ -35,6 +35,7 @@ class UserController extends Controller
             'name' => 'required',
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
+            'role' => 'required|string|max:50',
             'is_training' => 'nullable|boolean',
         ]);
 
@@ -61,11 +62,12 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required',
             'email' => 'required|email|unique:users,email,' . $user->id,
+            'role' => 'required|string|max:50',
             'is_active' => 'required|boolean',
             'is_training' => 'required|boolean',
         ]);
 
-        // Masukkan is_active dan is_training ke array yang diambil
+        // Masukkan role, is_active, dan is_training ke array yang diambil
         $data = $request->only('name', 'email', 'role', 'is_active', 'is_training');
 
         if ($request->filled('password')) {

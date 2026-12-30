@@ -32,6 +32,7 @@
                     <th style="width:70px;">No</th>
                     <th>Nama User</th>
                     <th>Email</th>
+                    <th>Role</th>
                     <th>Status Training</th>
                     <th style="width:170px;">Aksi</th>
                 </tr>
@@ -46,6 +47,9 @@
 
                     <td>{{ $user->name }}</td>
                     <td>{{ $user->email }}</td>
+                    <td>
+                        <span class="badge badge-info">{{ ucfirst($user->role ?? 'karyawan') }}</span>
+                    </td>
                     <td>
                         @if($user->is_training)
                             <span class="badge badge-warning">Training</span>
@@ -76,7 +80,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="5" class="text-center">
+                    <td colspan="6" class="text-center">
                         Belum ada data user
                     </td>
                 </tr>

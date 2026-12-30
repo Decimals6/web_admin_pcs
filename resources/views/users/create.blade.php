@@ -12,12 +12,14 @@
     </div>
 
     <div class="form-group">
-    <label>Role</label>
-    <select name="role" class="form-control">
-        <option value="admin">Admin</option>
-        <option value="staff">Staff</option>
-    </select>
-</div>
+        <label>Role</label>
+        <select name="role" class="form-control" required>
+            <option value="karyawan" {{ old('role', 'karyawan') === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
+            <option value="training" {{ old('role') === 'training' ? 'selected' : '' }}>Training</option>
+            <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+            <option value="staff" {{ old('role') === 'staff' ? 'selected' : '' }}>Staff</option>
+        </select>
+    </div>
 
     <div class="form-group">
         <label>Status Training</label>

@@ -12,14 +12,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->boolean('is_training')->default(false)->after('is_active');
-        });
+        if (!Schema::hasColumn('users', 'is_training')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->boolean('is_training')->default(false)->after('is_active');
+            });
 
-        // Migrasi data lama yang masih memakai role = 'training'
-        DB::table('users')
-            ->where('role', 'training')
-            ->update(['is_training' => true]);
+            // Migrasi data lama yang masih memakai role = 'training'
+            DB::table('users')
+                ->where('role', 'training')
+                ->update(['is_training' => true]);
+        }
     }
 
     /**
@@ -27,8 +29,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('is_training');
-        });
+        if (Schema::hasColumn('users', 'is_training')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropColumn('is_training');
+            });
+        }
     }
 };

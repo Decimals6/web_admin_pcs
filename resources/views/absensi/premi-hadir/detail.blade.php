@@ -1,5 +1,6 @@
 @php
-    $hasPremiBiasa = $absensi->premiHadirs->contains(fn($p) => $p->nominal_premi_harian > 0 && !$p->user?->is_training);
+    $hasPremiBiasa = ($hasMasterPremiTetap ?? false)
+        || $absensi->premiHadirs->contains(fn($p) => $p->nominal_premi_harian > 0 && !$p->user?->is_training);
     $hasGajiTraining = $absensi->premiHadirs->contains(fn($p) => $p->nominal_premi_harian > 0 && $p->user?->is_training);
 @endphp
 

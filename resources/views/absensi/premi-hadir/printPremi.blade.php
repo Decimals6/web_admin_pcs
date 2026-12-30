@@ -36,8 +36,8 @@
 
 <body>
     @php
-        $premiBiasa = $absensi->premiHadirs->filter(fn($p) => !$p->user?->is_training)->values();
-        $premiTraining = $absensi->premiHadirs->filter(fn($p) => (bool) $p->user?->is_training)->values();
+        $premiBiasa = $premiBiasa ?? $absensi->premiHadirs->filter(fn($p) => !$p->user?->is_training)->values();
+        $premiTraining = $premiTraining ?? $absensi->premiHadirs->filter(fn($p) => (bool) $p->user?->is_training)->values();
 
         $sections = [];
         if ($premiBiasa->isNotEmpty()) {

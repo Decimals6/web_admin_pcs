@@ -224,7 +224,12 @@ class AbsensiController extends Controller
         $absensi = Absensi::with(['premiHadirs.user'])
             ->findOrFail($id);
 
-        return view('absensi.premi-hadir.detail', compact('absensi'));
+        $hasMasterPremiTetap = User::where('is_active', true)
+            ->where('is_training', false)
+            ->whereHas('premiUser', fn($q) => $q->where('nominal', '>', 0))
+            ->exists();
+
+        return view('absensi.premi-hadir.detail', compact('absensi', 'hasMasterPremiTetap'));
     }
 
     public function getDetail($id)
@@ -255,19 +260,51 @@ class AbsensiController extends Controller
         $jenis = $request->query('jenis'); // null | 'premi' | 'gaji'
 
         $absensi = Absensi::with([
-            'premiHadirs' => function ($q) use ($jenis) {
+            'premiHadirs' => function ($q) {
                 $q->where('nominal_premi_harian', '>', 0)
-                    ->with(['user.sewaKendaraan']);
-
-                if ($jenis === 'premi') {
-                    $q->whereHas('user', fn($u) => $u->where('is_training', false));
-                } elseif ($jenis === 'gaji') {
-                    $q->whereHas('user', fn($u) => $u->where('is_training', true));
-                }
+                    ->with(['user.sewaKendaraan', 'user.premiUser']);
             }
         ])->findOrFail($id);
 
-        $pdf = Pdf::loadView('absensi.premi-hadir.printPremi', compact('absensi', 'jenis'));
+        $recordedPremi = $absensi->premiHadirs->keyBy('user_id');
+
+        $premiBiasa = collect();
+        if ($jenis !== 'gaji') {
+            $premiBiasa = $absensi->premiHadirs
+                ->filter(fn($p) => !$p->user?->is_training)
+                ->values();
+
+            $activeMasterUsers = User::with(['premiUser', 'sewaKendaraan'])
+                ->where('is_active', true)
+                ->where('is_training', false)
+                ->whereHas('premiUser', fn($q) => $q->where('nominal', '>', 0))
+                ->orderBy('name')
+                ->get();
+
+            foreach ($activeMasterUsers as $user) {
+                if (!$recordedPremi->has($user->id)) {
+                    $premiBiasa->push((object) [
+                        'user' => $user,
+                        'nominal_premi_harian' => (float) $user->premiUser->nominal,
+                        'total_hadir' => 0,
+                        'subtotal_premi' => 0,
+                    ]);
+                }
+            }
+
+            $premiBiasa = $premiBiasa
+                ->sortBy(fn($item) => strtolower($item->user->name ?? ''))
+                ->values();
+        }
+
+        $premiTraining = collect();
+        if ($jenis !== 'premi') {
+            $premiTraining = $absensi->premiHadirs
+                ->filter(fn($p) => (bool) $p->user?->is_training)
+                ->values();
+        }
+
+        $pdf = Pdf::loadView('absensi.premi-hadir.printPremi', compact('absensi', 'jenis', 'premiBiasa', 'premiTraining'));
 
         $prefix = $jenis === 'gaji' ? 'gaji-' : 'premi-';
         $filename = $prefix .
@@ -288,7 +325,32 @@ class AbsensiController extends Controller
             }
         ])->findOrFail($id);
 
-        $pdf = Pdf::loadView('absensi.premi-hadir.printSewa', compact('absensi'));
+        $recordedSewa = $absensi->premiHadirs->keyBy('user_id');
+        $sewaItems = $absensi->premiHadirs->values();
+
+        $activeSewaUsers = User::with('sewaKendaraan')
+            ->where('is_active', true)
+            ->where('is_training', false)
+            ->whereHas('sewaKendaraan', fn($q) => $q->where('nominal', '>', 0))
+            ->orderBy('name')
+            ->get();
+
+        foreach ($activeSewaUsers as $user) {
+            if (!$recordedSewa->has($user->id)) {
+                $sewaItems->push((object) [
+                    'user' => $user,
+                    'nominal_sewa_harian' => (float) $user->sewaKendaraan->nominal,
+                    'total_hadir' => 0,
+                    'subtotal_sewa' => 0,
+                ]);
+            }
+        }
+
+        $sewaItems = $sewaItems
+            ->sortBy(fn($item) => strtolower($item->user->name ?? ''))
+            ->values();
+
+        $pdf = Pdf::loadView('absensi.premi-hadir.printSewa', compact('absensi', 'sewaItems'));
 
         $filename = 'sewa-' .
             str_replace(['/', '\\'], '-', $absensi->tanggal_mulai) .

@@ -24,6 +24,27 @@
 
     <!-- Tambahan Status User -->
     <div class="form-group">
+        <label>Role</label>
+        @php
+            $currentRole = old('role', $user->role);
+            $defaultRoles = [
+                'karyawan' => 'Karyawan',
+                'training' => 'Training',
+                'admin' => 'Admin',
+                'staff' => 'Staff',
+            ];
+        @endphp
+        <select name="role" class="form-control" required>
+            @foreach($defaultRoles as $val => $label)
+                <option value="{{ $val }}" {{ $currentRole === $val ? 'selected' : '' }}>{{ $label }}</option>
+            @endforeach
+            @if($currentRole && !array_key_exists($currentRole, $defaultRoles))
+                <option value="{{ $currentRole }}" selected>{{ ucfirst($currentRole) }}</option>
+            @endif
+        </select>
+    </div>
+
+    <div class="form-group">
         <label>Status Akun</label>
         <select name="is_active" class="form-control">
             <option value="1" {{ old('is_active', $user->is_active) ? 'selected' : '' }}>Aktif</option>

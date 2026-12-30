@@ -64,8 +64,11 @@
             </tr>
         </thead>
 
+        @php
+            $sewaRows = $sewaItems ?? $absensi->premiHadirs;
+        @endphp
         <tbody>
-            @foreach($absensi->premiHadirs as $i => $premi)
+            @foreach($sewaRows as $i => $premi)
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $premi->user->name }}</td>
@@ -80,7 +83,7 @@
             <tr>
                 <td colspan="5" class="text-end"><b>TOTAL</b></td>
                 <td colspan="2" class="text-end">
-                    <b>Rp {{ number_format($absensi->premiHadirs->sum('subtotal_sewa')) }}</b>
+                    <b>Rp {{ number_format($sewaRows->sum('subtotal_sewa')) }}</b>
                 </td>
             </tr>
         </tbody>
